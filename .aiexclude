@@ -1,0 +1,17 @@
+# Exclude IDE and build artifacts
+.idea/
+.gradle/
+**/build/
+*.iml
+.kotlin/
+
+# Exclude sensitive information
+local.properties
+*.jks
+*.keystore
+google-services.json
+
+# Exclude other non-useful files for context
+*.log
+*.tmp
+captures/

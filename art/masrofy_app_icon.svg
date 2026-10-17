@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient (Deep Oceanic Midnight) -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#102A45" />
+      <stop offset="50%" stop-color="#0A192F" />
+      <stop offset="100%" stop-color="#040D1A" />
+    </linearGradient>
+
+    <!-- Wallet Gradient (Sapphire / Royal Blue) -->
+    <linearGradient id="walletGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#00629E" />
+    </linearGradient>
+
+    <!-- Flap Gradient (Deep Oceanic Blue) -->
+    <linearGradient id="flapGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#004C7D" />
+      <stop offset="100%" stop-color="#003355" />
+    </linearGradient>
+
+    <!-- Gold Coin Gradient -->
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE082" />
+      <stop offset="50%" stop-color="#FFCA28" />
+      <stop offset="100%" stop-color="#FFA000" />
+    </linearGradient>
+
+    <!-- Card Gradient (Mint / Teal) -->
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1DE9B6" />
+      <stop offset="100%" stop-color="#00BFA5" />
+    </linearGradient>
+
+    <!-- Drop Shadow Filter -->
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+
+    <filter id="coinGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#FFC107" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Squircle App Icon Container -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGrad)" />
+
+  <!-- Ambient Decorative Concentric Rings -->
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#1B497E" stroke-width="2.5" opacity="0.4" />
+  <circle cx="256" cy="256" r="130" fill="none" stroke="#2568B8" stroke-width="2" opacity="0.3" />
+
+  <!-- Main Illustration Group -->
+  <g filter="url(#shadow)">
+    <!-- Credit Card Peeking from Wallet -->
+    <rect x="168" y="148" width="176" height="96" rx="20" fill="url(#cardGrad)" />
+    <rect x="168" y="180" width="176" height="18" fill="#00897B" opacity="0.8" />
+    <rect x="194" y="208" width="42" height="24" rx="6" fill="#E0F2F1" opacity="0.9" />
+
+    <!-- Rising Gold Coin with Glow -->
+    <g filter="url(#coinGlow)">
+      <circle cx="256" cy="170" r="56" fill="url(#goldGrad)" stroke="#FF8F00" stroke-width="4" />
+      <circle cx="256" cy="170" r="46" fill="none" stroke="#FFE082" stroke-width="2.5" opacity="0.8" />
+      <!-- Star Spark Center -->
+      <path d="M 256,140 Q 256,170 286,170 Q 256,170 256,200 Q 256,170 226,170 Q 256,170 256,140 Z" fill="#FFFFFF" />
+    </g>
+
+    <!-- Main Wallet Body (Sapphire Blue) -->
+    <rect x="124" y="210" width="264" height="170" rx="36" fill="url(#walletGrad)" />
+    <!-- Wallet Top Border Edge -->
+    <path d="M 160,210 L 352,210 Q 388,210 388,246 L 388,252 L 124,252 L 124,246 Q 124,210 160,210 Z" fill="#38BDF8" opacity="0.6" />
+
+    <!-- Front Pocket / Wave Flap -->
+    <path d="M 124,272 Q 256,315 388,272 L 388,344 Q 388,380 352,380 L 160,380 Q 124,380 124,344 Z" fill="url(#flapGrad)" />
+
+    <!-- Pocket Line Highlight -->
+    <path d="M 124,272 Q 256,315 388,272" fill="none" stroke="#7DD3FC" stroke-width="3" opacity="0.7" />
+
+    <!-- Wallet Clasp & Gold Pin -->
+    <rect x="336" y="282" width="58" height="42" rx="14" fill="#0284C7" />
+    <circle cx="372" cy="303" r="8" fill="#FFD54F" stroke="#FFA000" stroke-width="2" />
+
+    <!-- Financial Clarity Sparkle (Top-Right) -->
+    <path d="M 360,110 Q 360,132 382,132 Q 360,132 360,154 Q 360,132 338,132 Q 360,132 360,110 Z" fill="#FFD54F" />
+
+    <!-- Mini Sparkle (Bottom-Left) -->
+    <path d="M 100,240 Q 100,250 110,250 Q 100,250 100,260 Q 100,250 90,250 Q 100,250 100,240 Z" fill="#7DD3FC" opacity="0.8" />
+  </g>
+</svg>

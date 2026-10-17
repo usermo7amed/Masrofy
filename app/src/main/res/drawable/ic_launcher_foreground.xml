@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <path
+        android:fillColor="@color/app_icon_coin"
+        android:pathData="M 54,26 C 61.73,26 68,32.27 68,40 C 68,47.73 61.73,54 54,54 C 46.27,54 40,47.73 40,40 C 40,32.27 46.27,26 54,26 Z" />
+        
+    <path
+        android:fillColor="@color/app_icon_wallet"
+        android:pathData="M 32,44 L 76,44 C 80.418,44 84,47.582 84,52 L 84,74 C 84,78.418 80.418,82 76,82 L 32,82 C 27.582,82 24,78.418 24,74 L 24,52 C 24,47.582 27.582,44 32,44 Z" />
+</vector>
