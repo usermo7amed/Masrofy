@@ -4,34 +4,43 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
@@ -40,7 +49,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -57,7 +65,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masrofy.app.MasrofyApplication
@@ -66,9 +76,14 @@ import com.masrofy.app.export.ImportResult
 import com.masrofy.app.export.ShareFileIntent
 import com.masrofy.app.ui.i18n.LocalAppLanguage
 import com.masrofy.app.ui.i18n.LocalAppStrings
-import com.masrofy.app.ui.screens.MasrofyProgressDialog
+import com.masrofy.app.ui.layout.ResponsiveLazyColumn
 import com.masrofy.app.ui.screens.AppGroupedCard
 import com.masrofy.app.ui.screens.AppGroupedInternalDivider
+import com.masrofy.app.ui.screens.AppScreenHorizontalPadding
+import com.masrofy.app.ui.screens.AppScreenVerticalPadding
+import com.masrofy.app.ui.screens.AppSettingsRow
+import com.masrofy.app.ui.screens.MasrofyCollapsingTopBar
+import com.masrofy.app.ui.screens.MasrofyProgressDialog
 import com.masrofy.app.ui.state.MasrofyViewModel
 import com.masrofy.app.ui.theme.AppIconSizes
 import com.masrofy.app.ui.theme.AppSpacing
@@ -95,6 +110,7 @@ fun SettingsBackupScreen(
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val layoutDirection = LocalLayoutDirection.current
 
     val fileTransfer = remember(context) {
         val app = context.applicationContext as? MasrofyApplication
@@ -260,99 +276,94 @@ fun SettingsBackupScreen(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets.navigationBars,
         topBar = {
-            TopAppBar(
-                title = { Text(strings.text("data_backup")) },
+            MasrofyCollapsingTopBar(
+                title = strings.text("data_backup"),
+                scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.text("back"))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.text("back"),
+                        )
                     }
                 },
-                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.screenVertical),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.m),
+    ) { innerPadding ->
+        val smartBottomInset = maxOf(
+            innerPadding.calculateBottomPadding(),
+            navBarsBottom,
+        )
+
+        val effectivePadding = PaddingValues(
+            start = innerPadding.calculateStartPadding(layoutDirection),
+            top = innerPadding.calculateTopPadding(),
+            end = innerPadding.calculateEndPadding(layoutDirection),
+            bottom = smartBottomInset,
+        )
+
+        ResponsiveLazyColumn(
+            paddingValues = effectivePadding,
+            maxContentWidth = 900.dp,
+            horizontalPadding = AppScreenHorizontalPadding,
+            verticalPadding = AppScreenVerticalPadding,
         ) {
-            // ── Section 1: Backup & Restore ──
-            Text(
-                text = strings.text("backup_restore_card_title"),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = AppSpacing.xs, top = AppSpacing.xs),
-            )
-            AppGroupedCard {
-                    ListItem(
-                        leadingContent = {
-                            Icon(
-                                Icons.Outlined.FileUpload,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        modifier = Modifier.clickable { createBackup() },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(strings.text("backup"), fontWeight = FontWeight.Medium)
-                    }
+            // ────────────────────────────────────────────────────────────────
+            // Hero Header Card: معلومات الحساب وحالة الأمان
+            // ────────────────────────────────────────────────────────────────
+            item {
+                BackupHeroHeaderCard(
+                    profileName = activeProfile?.name ?: strings.text("default"),
+                    expenseCount = state.expenses.size,
+                )
+            }
+
+            item { Spacer(Modifier.height(AppSpacing.m)) }
+
+            // ────────────────────────────────────────────────────────────────
+            // Section 1: النسخ الاحتياطي والاستعادة (JSON)
+            // ────────────────────────────────────────────────────────────────
+            item {
+                Text(
+                    text = strings.text("backup_restore_card_title"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = AppSpacing.xs, bottom = AppSpacing.xs),
+                )
+            }
+            item {
+                AppGroupedCard {
+                    AppSettingsRow(
+                        icon = Icons.Outlined.FileUpload,
+                        iconTint = Color(0xFF6366F1), // Indigo
+                        title = strings.text("backup"),
+                        subtitle = strings.text("backup_card_create_desc"),
+                        onClick = { createBackup() },
+                    )
                     AppGroupedInternalDivider()
-                    ListItem(
-                        leadingContent = {
-                            Icon(
-                                Icons.Outlined.FileDownload,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        modifier = Modifier.clickable { openBackup.launch(arrayOf("application/json", "text/plain")) },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(strings.text("import_backup"), fontWeight = FontWeight.Medium)
-                    }
+                    AppSettingsRow(
+                        icon = Icons.Outlined.FileDownload,
+                        iconTint = Color(0xFF8B5CF6), // Violet
+                        title = strings.text("import_backup"),
+                        subtitle = strings.text("backup_card_restore_desc"),
+                        onClick = { openBackup.launch(arrayOf("application/json", "text/plain")) },
+                    )
                     AppGroupedInternalDivider()
-                    ListItem(
-                        leadingContent = {
-                            Icon(
-                                Icons.Outlined.Share,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        modifier = Modifier.clickable {
+                    AppSettingsRow(
+                        icon = Icons.Outlined.Share,
+                        iconTint = Color(0xFF10B981), // Emerald Green
+                        title = strings.text("share_backup"),
+                        subtitle = strings.text("backup_card_share_desc"),
+                        onClick = {
                             runCatching {
                                 val uri = fileTransfer.createShareableBackup(state)
                                 context.startActivity(
@@ -363,133 +374,84 @@ fun SettingsBackupScreen(
                                 )
                             }.onFailure { feedback = it.message ?: strings.text("share_backup_error") }
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(strings.text("share_backup"), fontWeight = FontWeight.Medium)
-                    }
+                    )
                 }
+            }
 
-            // ── Section 2: Export Data ──
-            Text(
-                text = strings.text("export_card_title"),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = AppSpacing.xs, top = AppSpacing.s),
-            )
-            AppGroupedCard {
-                    ListItem(
-                        leadingContent = {
-                            Icon(
-                                Icons.Outlined.TableChart,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        modifier = Modifier.clickable { createCsv() },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(strings.text("export_csv"), fontWeight = FontWeight.Medium)
-                    }
+            item { Spacer(Modifier.height(AppSpacing.m)) }
+
+            // ────────────────────────────────────────────────────────────────
+            // Section 2: تصدير التقارير والبيانات (Export Data)
+            // ────────────────────────────────────────────────────────────────
+            item {
+                Text(
+                    text = strings.text("export_card_title"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = AppSpacing.xs, bottom = AppSpacing.xs),
+                )
+            }
+            item {
+                AppGroupedCard {
+                    AppSettingsRow(
+                        icon = Icons.Outlined.TableChart,
+                        iconTint = Color(0xFF16A34A), // Excel Green
+                        title = strings.text("export_excel"),
+                        subtitle = strings.text("export_excel_desc"),
+                        onClick = { createExcel() },
+                    )
                     AppGroupedInternalDivider()
-                    ListItem(
-                        leadingContent = {
-                            Icon(
-                                Icons.Outlined.TableChart,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        modifier = Modifier.clickable { createExcel() },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(strings.text("export_excel"), fontWeight = FontWeight.Medium)
-                    }
+                    AppSettingsRow(
+                        icon = Icons.Outlined.TableChart,
+                        iconTint = Color(0xFF0D9488), // Teal
+                        title = strings.text("export_csv"),
+                        subtitle = strings.text("export_csv_desc"),
+                        onClick = { createCsv() },
+                    )
                     AppGroupedInternalDivider()
-                    ListItem(
-                        leadingContent = {
-                            Icon(
-                                Icons.Outlined.PictureAsPdf,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        modifier = Modifier.clickable { createPdf() },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(strings.text("export_pdf"), fontWeight = FontWeight.Medium)
-                    }
+                    AppSettingsRow(
+                        icon = Icons.Outlined.PictureAsPdf,
+                        iconTint = Color(0xFFE11D48), // Rose / PDF Red
+                        title = strings.text("export_pdf"),
+                        subtitle = strings.text("export_pdf_desc"),
+                        onClick = { createPdf() },
+                    )
                 }
+            }
 
-            // ── Section 3: External Import ──
-            Text(
-                text = strings.text("import_card_title"),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = AppSpacing.xs, top = AppSpacing.s),
-            )
-            AppGroupedCard {
-                    ListItem(
-                        leadingContent = {
-                            Icon(
-                                Icons.Outlined.FileDownload,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        modifier = Modifier.clickable {
+            item { Spacer(Modifier.height(AppSpacing.m)) }
+
+            // ────────────────────────────────────────────────────────────────
+            // Section 3: الاستيراد الخارجي (External Import)
+            // ────────────────────────────────────────────────────────────────
+            item {
+                Text(
+                    text = strings.text("import_card_title"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = AppSpacing.xs, bottom = AppSpacing.xs),
+                )
+            }
+            item {
+                AppGroupedCard {
+                    AppSettingsRow(
+                        icon = Icons.Outlined.FileDownload,
+                        iconTint = Color(0xFF0284C7), // Sky Blue
+                        title = strings.text("import_csv"),
+                        subtitle = strings.text("import_csv_desc"),
+                        onClick = {
                             openCsv.launch(arrayOf("text/csv", "text/comma-separated-values", "application/csv"))
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(strings.text("import_csv"), fontWeight = FontWeight.Medium)
-                    }
+                    )
                     AppGroupedInternalDivider()
-                    ListItem(
-                        leadingContent = {
-                            Icon(
-                                Icons.Outlined.TableChart,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        modifier = Modifier.clickable {
+                    AppSettingsRow(
+                        icon = Icons.Outlined.TableChart,
+                        iconTint = Color(0xFFD97706), // Warm Amber
+                        title = strings.text("import_excel"),
+                        subtitle = strings.text("import_excel_desc"),
+                        onClick = {
                             openExcel.launch(
                                 arrayOf(
                                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -497,34 +459,52 @@ fun SettingsBackupScreen(
                                 )
                             )
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+            }
+
+            item { Spacer(Modifier.height(AppSpacing.m)) }
+
+            // ────────────────────────────────────────────────────────────────
+            // Note Card: ملاحظة مهمة حول الاستيراد
+            // ────────────────────────────────────────────────────────────────
+            item {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(AppSpacing.cardPadding),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.m),
                     ) {
-                        Text(strings.text("import_excel"), fontWeight = FontWeight.Medium)
-                    }
-                    AppGroupedInternalDivider()
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(AppSpacing.cardPadding),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.s),
+                        Surface(
+                            modifier = Modifier.size(36.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f),
                         ) {
-                            Icon(
-                                Icons.Outlined.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(AppIconSizes.small),
-                            )
-                            Text(
-                                text = strings.text("import_note"),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(AppIconSizes.extraSmall),
+                                )
+                            }
                         }
+                        Text(
+                            text = strings.text("import_note"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
+            }
+
+            item { Spacer(Modifier.height(AppSpacing.base)) }
         }
     }
 
@@ -643,6 +623,97 @@ fun SettingsBackupScreen(
     }
 
     MasrofyProgressDialog(visible = isProcessing, message = processingMessage)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Components
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun BackupHeroHeaderCard(
+    profileName: String,
+    expenseCount: Int,
+) {
+    val strings = LocalAppStrings.current
+    val indigoAccent = Color(0xFF6366F1) // Indigo
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        border = BorderStroke(1.5.dp, indigoAccent.copy(alpha = 0.35f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.m),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.listItemPadding),
+            ) {
+                Surface(
+                    modifier = Modifier.size(52.dp),
+                    shape = MaterialTheme.shapes.large,
+                    color = indigoAccent.copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, indigoAccent.copy(alpha = 0.35f)),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Shield,
+                            contentDescription = null,
+                            tint = indigoAccent,
+                            modifier = Modifier.size(AppIconSizes.medium),
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = profileName,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "$expenseCount ${strings.text("expenses")}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = AppSpacing.m, vertical = AppSpacing.s),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .background(Color(0xFF10B981), CircleShape),
+                    )
+                    Text(
+                        text = strings.text("app_local_private"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
 }
 
 // ── ImportPreviewDialog ────────────────────────────────────────────────────────

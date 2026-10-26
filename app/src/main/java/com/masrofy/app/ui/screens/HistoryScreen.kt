@@ -1,6 +1,8 @@
 package com.masrofy.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -28,14 +30,9 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -53,10 +50,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -124,7 +125,7 @@ fun HistoryScreen(
     var showEndDatePicker by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val modalSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -221,11 +222,9 @@ fun HistoryScreen(
         var count = 0
         if (dateFilter != HistoryDateFilter.ALL) count++
         if (category != "all") count++
-        if (selectedPersonFilter != "all" && selectedPersonFilter != "none") count++
-        else if (selectedPersonFilter == "none") count++
+        if (selectedPersonFilter == "none" || (selectedPersonFilter != "all" && selectedPersonFilter != "none")) count++
         count
     }
-    val hasActiveFilters = activeFiltersCount > 0 || query.isNotBlank()
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -245,92 +244,90 @@ fun HistoryScreen(
             verticalPadding = AppSpacing.screenVertical,
             verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
         ) {
-            // ── شريط البحث والتصفية بأسلوب تطبيقات جوجل (Google Search Pill) ────
+            // ── شريط البحث والتصفية ─────────────────────────────────────────
             item {
-                Column(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
-                    ) {
-                        TextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            placeholder = {
-                                Text(
-                                    text = strings.text("search"),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(AppIconSizes.medium),
-                                )
-                            },
-                            trailingIcon = {
-                                if (query.isNotBlank()) {
-                                    IconButton(
-                                        onClick = {
-                                            query = ""
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Clear,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(AppIconSizes.small),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                    TextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        placeholder = {
+                            Text(
+                                text = strings.text("search"),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(AppIconSizes.medium),
+                            )
+                        },
+                        trailingIcon = {
+                            AnimatedVisibility(visible = query.isNotBlank()) {
+                                IconButton(
+                                    onClick = {
+                                        query = ""
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Clear,
+                                        contentDescription = strings.text("clear_fields"),
+                                        modifier = Modifier.size(AppIconSizes.small),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
-                            },
-                            shape = CircleShape,
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent,
-                            ),
-                            textStyle = MaterialTheme.typography.bodyMedium,
-                        )
+                            }
+                        },
+                        shape = CircleShape,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                        ),
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                    )
 
-                        FilterChip(
-                            selected = activeFiltersCount > 0,
-                            onClick = { showFilterSheet = true },
-                            label = {
-                                Text(
-                                    text = if (activeFiltersCount > 0) "${strings.text("filters")} ($activeFiltersCount)" else strings.text("filters"),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (activeFiltersCount > 0) FontWeight.SemiBold else FontWeight.Normal,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.FilterAlt,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(AppIconSizes.small),
-                                )
-                            },
-                            colors = appStandardFilterChipColors(),
-                            border = appStandardFilterChipBorder(activeFiltersCount > 0),
-                        )
-                    }
+                    FilterChip(
+                        selected = activeFiltersCount > 0,
+                        onClick = { showFilterSheet = true },
+                        label = {
+                            Text(
+                                text = if (activeFiltersCount > 0)
+                                    "${strings.text("filters")} ($activeFiltersCount)"
+                                else
+                                    strings.text("filters"),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (activeFiltersCount > 0) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.FilterAlt,
+                                contentDescription = null,
+                                modifier = Modifier.size(AppIconSizes.small),
+                            )
+                        },
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(activeFiltersCount > 0),
+                    )
                 }
             }
 
-            // ── ملخص إجمالي الفلترة (Surface فلات أسلوب تطبيقات جوجل) ────────
-            if (filtered.isNotEmpty()) {
+            // ── بطاقة الإجمالي (تعكس القائمة المعروضة فعلياً) ─────────────────
+            if (personFiltered.isNotEmpty()) {
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -370,8 +367,8 @@ fun HistoryScreen(
                 }
             }
 
-            // ── قائمة المصاريف المجمعة حسب التاريخ المنسق ──────────────────
-            if (filtered.isEmpty()) {
+            // ── قائمة المصاريف المجمعة حسب التاريخ ───────────────────────────
+            if (personFiltered.isEmpty()) {
                 item {
                     val emptyType = when {
                         state.expenses.isEmpty() -> EmptyStateType.NO_EXPENSES
@@ -466,7 +463,7 @@ fun HistoryScreen(
     if (showFilterSheet) {
         ModalBottomSheet(
             onDismissRequest = { showFilterSheet = false },
-            sheetState = sheetState,
+            sheetState = modalSheetState,
         ) {
             Column(
                 modifier = Modifier
@@ -484,7 +481,7 @@ fun HistoryScreen(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    if (activeFiltersCount > 0) {
+                    AnimatedVisibility(visible = activeFiltersCount > 0) {
                         TextButton(
                             onClick = {
                                 dateFilter = HistoryDateFilter.ALL
@@ -494,13 +491,18 @@ fun HistoryScreen(
                                 customEnd = ""
                             }
                         ) {
-                            Text(text = "مسح الكل")
+                            Text(text = strings.text("clear_all"))
                         }
                     }
                 }
                 
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)) {
-                            // شرائح الفلترة الزمنية
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.m)) {
+
+                            // ── قسم: الفترة الزمنية ─────────────────────────
+                            FilterSectionLabel(
+                                icon = Icons.Outlined.CalendarToday,
+                                label = strings.text("date"),
+                            )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -543,15 +545,23 @@ fun HistoryScreen(
                                 }
                             }
 
-                            // شرائح تصفية التصنيفات
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                            )
+
+                            // ── قسم: التصنيف ─────────────────────────────
+                            FilterSectionLabel(
+                                icon = Icons.Outlined.Category,
+                                label = strings.text("category"),
+                            )
                             LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
                             ) {
-                                val isAllSelected = category == "all"
+                                val isAllCategorySelected = category == "all"
                                 item {
                                     FilterChip(
-                                        selected = isAllSelected,
+                                        selected = isAllCategorySelected,
                                         onClick = {
                                             category = "all"
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -560,7 +570,7 @@ fun HistoryScreen(
                                             Text(
                                                 text = strings.text("all_categories"),
                                                 style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = if (isAllSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                fontWeight = if (isAllCategorySelected) FontWeight.SemiBold else FontWeight.Normal,
                                             )
                                         },
                                         leadingIcon = {
@@ -571,7 +581,7 @@ fun HistoryScreen(
                                             )
                                         },
                                         colors = appStandardFilterChipColors(),
-                                        border = appStandardFilterChipBorder(isAllSelected),
+                                        border = appStandardFilterChipBorder(isAllCategorySelected),
                                     )
                                 }
                                 items(state.categories) { item ->
@@ -602,16 +612,23 @@ fun HistoryScreen(
                                 }
                             }
 
-                            // شرائح تصفية الأشخاص (إن وجدت)
+                            // ── قسم: الأشخاص (يُعرض فقط إن وُجدوا) ──────
                             if (state.personTags.isNotEmpty()) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                                )
+                                FilterSectionLabel(
+                                    icon = Icons.Outlined.Person,
+                                    label = strings.text("person"),
+                                )
                                 LazyRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
                                 ) {
-                                    val isAllSelected = selectedPersonFilter == "all"
+                                    val isAllPersonSelected = selectedPersonFilter == "all"
                                     item {
                                         FilterChip(
-                                            selected = isAllSelected,
+                                            selected = isAllPersonSelected,
                                             onClick = {
                                                 selectedPersonFilter = "all"
                                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -620,7 +637,7 @@ fun HistoryScreen(
                                                 Text(
                                                     text = strings.text("all_persons"),
                                                     style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = if (isAllSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    fontWeight = if (isAllPersonSelected) FontWeight.SemiBold else FontWeight.Normal,
                                                 )
                                             },
                                             leadingIcon = {
@@ -631,7 +648,7 @@ fun HistoryScreen(
                                                 )
                                             },
                                             colors = appStandardFilterChipColors(),
-                                            border = appStandardFilterChipBorder(isAllSelected),
+                                            border = appStandardFilterChipBorder(isAllPersonSelected),
                                         )
                                     }
 
@@ -677,77 +694,89 @@ fun HistoryScreen(
                                 }
                             }
 
-                            // مدخلات النطاق الزمني المخصص
-                            if (dateFilter == HistoryDateFilter.CUSTOM) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { showStartDatePicker = true },
-                                        modifier = Modifier.weight(1f),
-                                        shape = MaterialTheme.shapes.medium,
+                            // ── مدخلات النطاق الزمني المخصص ───────────────
+                            AnimatedVisibility(visible = dateFilter == HistoryDateFilter.CUSTOM) {
+                                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.s)) {
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.CalendarToday,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(AppIconSizes.small),
-                                        )
-                                        Spacer(Modifier.width(AppSpacing.xs))
-                                        Text(
-                                            text = if (customStart.isNotBlank()) "${strings.text("from_date")}: $customStart" else strings.text("from_date"),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 1,
-                                        )
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = { showEndDatePicker = true },
-                                        modifier = Modifier.weight(1f),
-                                        shape = MaterialTheme.shapes.medium,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.CalendarToday,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(AppIconSizes.small),
-                                        )
-                                        Spacer(Modifier.width(AppSpacing.xs))
-                                        Text(
-                                            text = if (customEnd.isNotBlank()) "${strings.text("to_date")}: $customEnd" else strings.text("to_date"),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 1,
-                                        )
-                                    }
-
-                                    if (customStart.isNotBlank() || customEnd.isNotBlank()) {
-                                        IconButton(
-                                            onClick = {
-                                                customStart = ""
-                                                customEnd = ""
-                                            },
-                                            modifier = Modifier.size(36.dp),
+                                        OutlinedButton(
+                                            onClick = { showStartDatePicker = true },
+                                            modifier = Modifier.weight(1f),
+                                            shape = MaterialTheme.shapes.medium,
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Filled.Clear,
-                                                contentDescription = strings.text("clear_fields"),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                imageVector = Icons.Outlined.CalendarToday,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(AppIconSizes.small),
+                                            )
+                                            Spacer(Modifier.width(AppSpacing.xs))
+                                            Text(
+                                                text = if (customStart.isNotBlank())
+                                                    "${strings.text("from_date")}: $customStart"
+                                                else
+                                                    strings.text("from_date"),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 1,
                                             )
                                         }
+
+                                        OutlinedButton(
+                                            onClick = { showEndDatePicker = true },
+                                            modifier = Modifier.weight(1f),
+                                            shape = MaterialTheme.shapes.medium,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.CalendarToday,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(AppIconSizes.small),
+                                            )
+                                            Spacer(Modifier.width(AppSpacing.xs))
+                                            Text(
+                                                text = if (customEnd.isNotBlank())
+                                                    "${strings.text("to_date")}: $customEnd"
+                                                else
+                                                    strings.text("to_date"),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 1,
+                                            )
+                                        }
+
+                                        if (customStart.isNotBlank() || customEnd.isNotBlank()) {
+                                            IconButton(
+                                                onClick = {
+                                                    customStart = ""
+                                                    customEnd = ""
+                                                },
+                                                modifier = Modifier.size(36.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Clear,
+                                                    contentDescription = strings.text("clear_fields"),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
                                     }
-                                }
-                                if (customStartDate != null && customEndDate != null && customEndDate.isBefore(customStartDate)) {
-                                    Text(
-                                        text = strings.text("date_range_order_error"),
-                                        color = MaterialTheme.colorScheme.error,
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
+
+                                    if (customStartDate != null && customEndDate != null &&
+                                        customEndDate.isBefore(customStartDate)
+                                    ) {
+                                        Text(
+                                            text = strings.text("date_range_order_error"),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
                                 }
                             }
                         }
-                    
-                
+
                 Spacer(modifier = Modifier.height(AppSpacing.xl))
             }
         }
@@ -790,6 +819,8 @@ private fun ExpenseHistoryRowItem(
 ) {
     val strings = LocalAppStrings.current
     val appLanguage = LocalAppLanguage.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val timeFormatter = remember(appLanguage) {
         DateTimeFormatter.ofPattern(
             "hh:mm a",
@@ -801,6 +832,13 @@ private fun ExpenseHistoryRowItem(
     }
     val timeText = expense.createdAt.atZone(zone).format(timeFormatter)
     var menuExpanded by remember { mutableStateOf(false) }
+    // حالة الضغط للتأثير البصري
+    var isPressed by remember { mutableStateOf(false) }
+    val scaleAnim by animateFloatAsState(
+        targetValue = if (isPressed) 0.97f else 1f,
+        animationSpec = tween(durationMillis = 120),
+        label = "item_scale",
+    )
 
     val subtitleText = remember(timeText, personTag, expense.note) {
         buildList {
@@ -813,11 +851,24 @@ private fun ExpenseHistoryRowItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .scale(scaleAnim)
             .clip(MaterialTheme.shapes.large)
             .combinedClickable(
                 role = Role.Button,
-                onClick = { },
-                onLongClick = { menuExpanded = true },
+                // النقر العادي: لا يفتح التعديل، بل الضغط المطول فقط
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    // تلميح بصري: تأثير scale عند النقر
+                    scope.launch {
+                        isPressed = true
+                        delay(150L)
+                        isPressed = false
+                    }
+                },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menuExpanded = true
+                },
             ),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
@@ -842,12 +893,25 @@ private fun ExpenseHistoryRowItem(
                     )
                 },
                 trailingContent = {
-                    Text(
-                        text = strings.money(expense.amount),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    // عرض المبلغ مع مؤشر القائمة
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    ) {
+                        Text(
+                            text = strings.money(expense.amount),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        // أيقونة ثلاث نقاط كمؤشر بصري
+                        Icon(
+                            imageVector = Icons.Outlined.MoreVert,
+                            contentDescription = null,
+                            modifier = Modifier.size(AppIconSizes.small),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        )
+                    }
                 },
             ) {
                 Text(
@@ -899,5 +963,30 @@ private fun ExpenseHistoryRowItem(
                 )
             }
         }
+    }
+}
+
+// ── مكوّن: تسمية قسم الفلتر ────────────────────────────────────────────────
+@Composable
+private fun FilterSectionLabel(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(AppIconSizes.small),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

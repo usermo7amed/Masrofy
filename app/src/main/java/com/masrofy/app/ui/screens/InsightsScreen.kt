@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,17 +26,14 @@ import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PieChartOutline
 import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,7 +47,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -61,14 +58,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,11 +74,9 @@ import com.masrofy.app.ui.components.AppBarChart
 import com.masrofy.app.ui.i18n.LocalAppStrings
 import com.masrofy.app.ui.layout.ResponsiveContent
 import com.masrofy.app.ui.layout.ResponsiveLazyColumn
-import com.masrofy.app.ui.layout.ResponsiveTwoPane
 import com.masrofy.app.ui.theme.AppIconSizes
 import com.masrofy.app.ui.theme.AppSpacing
 import com.masrofy.core.domain.AnalyticsDashboard
-import com.masrofy.core.domain.ExpenseAnalytics
 import com.masrofy.core.domain.MonthlyBriefing
 import com.masrofy.core.model.CategoryAmount
 import com.masrofy.core.model.CategoryBudgetProgress
@@ -182,97 +177,89 @@ fun InsightsScreen(
             ) {
                 // ── ملخص الشهر الذكي ──────────────────────────────────────────
                 if (briefing != null) {
+                    item {
+                        AppSectionTitle(
+                            icon = Icons.Outlined.AutoAwesome,
+                            title = strings.text("monthly_briefing"),
+                        )
+                    }
                     item { MonthlyBriefingCard(briefing) }
                 }
 
                 // ── ملخص الإنفاق الموحد المتجاوب مع الفترة المحددة ──
-                item {
-                    val summaryTitle = when (selectedPeriod) {
+                insightSection(
+                    icon = Icons.Outlined.Analytics,
+                    title = when (selectedPeriod) {
                         InsightsPeriod.THIS_MONTH -> strings.text("monthly_spending")
                         InsightsPeriod.THIS_WEEK -> strings.text("weekly_spending")
                         InsightsPeriod.LAST_30_DAYS -> strings.text("last_30_days_spending")
                         InsightsPeriod.ALL_TIME -> strings.text("all_time_spending")
-                    }
-                    AppSectionTitle(
-                        icon = Icons.Outlined.Analytics,
-                        title = summaryTitle,
-                    )
-                }
-                item {
-                    SpendingSummaryCard(
-                        snapshot = snapshot,
-                        selectedPeriod = selectedPeriod,
-                    )
+                    },
+                ) {
+                    SpendingSummaryCard(snapshot = snapshot, selectedPeriod = selectedPeriod)
                 }
 
                 // ── المؤشرات المالية KPIs ────────────────────────────────────
-                item {
-                    AppSectionTitle(
-                        icon = Icons.Outlined.Insights,
-                        title = strings.text("kpis_title"),
-                    )
+                insightSection(
+                    icon = Icons.Outlined.Insights,
+                    title = strings.text("kpis_title"),
+                ) {
+                    FinancialKpisCard(snapshot.financialKpis)
                 }
-                item { FinancialKpisCard(snapshot.financialKpis) }
 
                 // ── مخطط اتجاه الإنفاق (آخر 6 أشهر) ───────────────────────────
                 val activeTrendMonths = snapshot.trend.filter { it.amount > 0.0 }
                 if (activeTrendMonths.isNotEmpty()) {
-                    item {
-                        AppSectionTitle(
-                            icon = Icons.AutoMirrored.Outlined.ShowChart,
-                            title = strings.text("trend_chart_title"),
-                        )
-                    }
-                    item {
+                    insightSection(
+                        icon = Icons.AutoMirrored.Outlined.ShowChart,
+                        title = strings.text("trend_chart_title"),
+                    ) {
                         SpendingTrendCard(trend = snapshot.trend)
                     }
                 }
 
                 // ── توزيع الأيام ─────────────────────────────────────────────
                 if (snapshot.dayOfWeekSpending.any { it.amount > 0.0 }) {
-                    item {
-                        AppSectionTitle(
-                            icon = Icons.Outlined.BarChart,
-                            title = strings.text("day_distribution_title"),
-                        )
+                    insightSection(
+                        icon = Icons.Outlined.BarChart,
+                        title = strings.text("day_distribution_title"),
+                    ) {
+                        DayOfWeekDistributionCard(snapshot.dayOfWeekSpending)
                     }
-                    item { DayOfWeekDistributionCard(snapshot.dayOfWeekSpending) }
                 }
 
                 // ── التصنيفات — Donut Chart + قائمة ─────────────────────────
                 val categories = snapshot.periodCategoryTotals.ifEmpty { snapshot.categoryTotals }
                 if (categories.isNotEmpty()) {
-                    item {
-                        AppSectionTitle(
-                            icon = Icons.Outlined.PieChartOutline,
-                            title = strings.text("where_spend"),
-                        )
-                    }
-                    item {
-                        val totalForCategories = snapshot.periodTotal.takeIf { it > 0 }
-                            ?: snapshot.monthComparison.current
+                    insightSection(
+                        icon = Icons.Outlined.PieChartOutline,
+                        title = strings.text("where_spend"),
+                    ) {
                         CategoriesWithDonutCard(
                             categories = categories,
-                            totalMonth = totalForCategories,
+                            totalMonth = snapshot.periodTotal.takeIf { it > 0 }
+                                ?: snapshot.monthComparison.current,
                         )
                     }
                 }
 
-                // ── الميزانية ─────────────────────────────────────────────────
+                // ── الميزانية الشهرية ──────────────────────────────────────────
                 if (snapshot.monthlyBudget > 0.0) {
-                    item { BudgetCard(snapshot.monthlyBudgetSpent, snapshot.monthlyBudget) }
+                    insightSection(
+                        icon = Icons.Outlined.Savings,
+                        title = strings.text("monthly_budget"),
+                    ) {
+                        BudgetCard(snapshot.monthlyBudgetSpent, snapshot.monthlyBudget)
+                    }
                 }
 
                 // ── الأشخاص ──────────────────────────────────────────────────
                 val periodPersons = snapshot.periodPersonTotals.ifEmpty { snapshot.personTotals }
                 if (periodPersons.isNotEmpty()) {
-                    item {
-                        AppSectionTitle(
-                            icon = Icons.Outlined.Person,
-                            title = strings.text("person_spending_title"),
-                        )
-                    }
-                    item {
+                    insightSection(
+                        icon = Icons.Outlined.Person,
+                        title = strings.text("person_spending_title"),
+                    ) {
                         PersonTotalsCard(
                             persons = periodPersons,
                             totalMonth = snapshot.periodTotal.takeIf { it > 0 } ?: snapshot.monthComparison.current,
@@ -282,10 +269,49 @@ fun InsightsScreen(
 
                 // ── ميزانية التصنيفات ─────────────────────────────────────────
                 if (snapshot.categoryBudgets.any { it.budget > 0.0 }) {
-                    item { CategoryBudgetsCard(snapshot.categoryBudgets.filter { it.budget > 0.0 }) }
+                    insightSection(
+                        icon = Icons.Outlined.BarChart,
+                        title = strings.text("category_budgets"),
+                    ) {
+                        CategoryBudgetsCard(snapshot.categoryBudgets.filter { it.budget > 0.0 })
+                    }
                 }
             }
         }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// دالة مساعدة لتقليل تكرار AppSectionTitle + item
+// ─────────────────────────────────────────────────────────────────────────────
+
+private fun LazyListScope.insightSection(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    item { AppSectionTitle(icon = icon, title = title) }
+    item { content() }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ألوان Donut متكيفة مع MaterialTheme
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun rememberDonutColors(): List<Color> {
+    val scheme = MaterialTheme.colorScheme
+    return remember(scheme.primary) {
+        listOf(
+            scheme.primary,
+            scheme.tertiary,
+            scheme.secondary,
+            scheme.error,
+            Color(0xFF4DB6AC),
+            Color(0xFFFF8A65),
+            Color(0xFFAED581),
+            Color(0xFF7986CB),
+        )
     }
 }
 
@@ -442,18 +468,6 @@ private fun SpendingSummaryCard(
 // CategoriesWithDonutCard — Donut Chart + قائمة تصنيفات
 // ─────────────────────────────────────────────────────────────────────────────
 
-// ألوان Donut متوافقة مع Material 3 بدون استيراد palette
-private val DonutColors = listOf(
-    Color(0xFF6750A4),
-    Color(0xFF7986CB),
-    Color(0xFF4DB6AC),
-    Color(0xFFFF8A65),
-    Color(0xFFAED581),
-    Color(0xFFBA68C8),
-    Color(0xFF4FC3F7),
-    Color(0xFFFFB74D),
-)
-
 private data class DonutSliceItem(
     val name: String,
     val amount: Double,
@@ -468,6 +482,7 @@ private fun CategoriesWithDonutCard(
     totalMonth: Double,
 ) {
     val strings = LocalAppStrings.current
+    val donutColors = rememberDonutColors()
     var showAll by rememberSaveable { mutableStateOf(false) }
     var selectedCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
     val totalAmount = categories.sumOf { it.amount }.takeIf { it > 0.0 } ?: totalMonth
@@ -475,7 +490,7 @@ private fun CategoriesWithDonutCard(
 
     // تجميع الشرائح لضمان إغلاق الدائرة 360 درجة بدقة عند وجود أكثر من 8 تصنيفات
     val otherLabel = strings.text("other_categories")
-    val donutSlices = remember(categories, totalAmount, otherLabel) {
+    val donutSlices = remember(categories, totalAmount, otherLabel, donutColors) {
         if (categories.isEmpty() || totalAmount <= 0.0) {
             emptyList()
         } else if (categories.size <= 8) {
@@ -485,7 +500,7 @@ private fun CategoriesWithDonutCard(
                     name = cat.category,
                     amount = cat.amount,
                     sweepAngle = sweep,
-                    color = DonutColors[index % DonutColors.size],
+                    color = donutColors[index % donutColors.size],
                     isOther = false,
                 )
             }
@@ -499,7 +514,7 @@ private fun CategoriesWithDonutCard(
                     name = cat.category,
                     amount = cat.amount,
                     sweepAngle = sweep,
-                    color = DonutColors[index % DonutColors.size],
+                    color = donutColors[index % donutColors.size],
                     isOther = false,
                 )
             }
@@ -508,7 +523,7 @@ private fun CategoriesWithDonutCard(
                 name = otherLabel,
                 amount = restAmount,
                 sweepAngle = otherSweep,
-                color = DonutColors[7 % DonutColors.size],
+                color = donutColors[7 % donutColors.size],
                 isOther = true,
             )
             topSlices + otherSlice
@@ -526,16 +541,15 @@ private fun CategoriesWithDonutCard(
         ) {
             // ── Donut Chart ──
             if (donutSlices.isNotEmpty() && totalAmount > 0.0) {
+                // إصلاح: استخدام تحريك progress كلي بدلاً من N من animateFloatAsState
+                // لتفادي مخالفة قواعد Compose Hooks داخل forEach
                 var animTriggered by remember { mutableStateOf(false) }
                 LaunchedEffect(donutSlices) { animTriggered = true }
-                val animatedSweeps = donutSlices.mapIndexed { i, slice ->
-                    val animated by animateFloatAsState(
-                        targetValue = if (animTriggered) slice.sweepAngle else 0f,
-                        animationSpec = tween(800 + i * 50, easing = FastOutSlowInEasing),
-                        label = "donut_$i",
-                    )
-                    animated
-                }
+                val animProgress by animateFloatAsState(
+                    targetValue = if (animTriggered) 1f else 0f,
+                    animationSpec = tween(900, easing = FastOutSlowInEasing),
+                    label = "donut_total",
+                )
 
                 val selectedCategory = categories.firstOrNull { it.category == selectedCategoryName }
                 val selectedSlice = donutSlices.firstOrNull { it.name == selectedCategoryName }
@@ -562,8 +576,8 @@ private fun CategoriesWithDonutCard(
                         val rectSize = Size(radius * 2, radius * 2)
                         var startAngle = -90f
 
-                        animatedSweeps.forEachIndexed { i, sweepAngle ->
-                            val slice = donutSlices[i]
+                        donutSlices.forEach { slice ->
+                            val sweepAngle = slice.sweepAngle * animProgress
                             val isThisSelected = selectedCategoryName == slice.name
                             val isAnySelected = selectedCategoryName != null
                             val stroke = if (isThisSelected) selectedStroke else defaultStroke
@@ -628,7 +642,7 @@ private fun CategoriesWithDonutCard(
                     kotlin.math.round((item.amount / totalAmount) * 100).toInt() else 0
                 val fraction = if (totalAmount > 0.0)
                     (item.amount / totalAmount).toFloat().coerceIn(0f, 1f) else 0f
-                val dotColor = DonutColors[i % DonutColors.size]
+                val dotColor = donutColors[i % donutColors.size]
                 val isSelected = selectedCategoryName == item.category
 
                 Column(
@@ -949,19 +963,17 @@ private fun DayBar(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        // Amount label (for selected day or top day)
-        if ((isSelected || isTopDay) && day.amount > 0.0) {
-            Text(
-                text = moneyFormatter(day.amount),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                color = if (isSelected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } else {
-            Spacer(Modifier.height(12.dp))
-        }
+        // إصلاح layout jump: Text دائماً موجود، alpha = 0 عند الإخفاء
+        val showLabel = (isSelected || isTopDay) && day.amount > 0.0
+        Text(
+            text = if (showLabel) moneyFormatter(day.amount) else "",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+            color = if (isSelected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.alpha(if (showLabel) 1f else 0f),
+        )
 
         // Bar
         Box(
@@ -1086,6 +1098,7 @@ private fun MonthlyBriefingCard(briefing: MonthlyBriefing.Briefing) {
 private fun SpendingTrendCard(trend: List<MonthlyTrendItem>) {
     val strings = LocalAppStrings.current
     val activeMonths = trend.filter { it.amount > 0.0 }
+    val total6Months = trend.sumOf { it.amount }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -1096,6 +1109,7 @@ private fun SpendingTrendCard(trend: List<MonthlyTrendItem>) {
             modifier = Modifier.padding(AppCardPadding),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.listItemPadding),
         ) {
+            // عنوان فرعي داخلي: الإجمالي فقط (بدون تكرار عنوان القسم)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1103,15 +1117,15 @@ private fun SpendingTrendCard(trend: List<MonthlyTrendItem>) {
             ) {
                 Text(
                     text = strings.text("last_6_months"),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val total6Months = trend.sumOf { it.amount }
                 Text(
                     text = strings.money(total6Months),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                 )
             }
             if (activeMonths.size >= 2) {
@@ -1135,41 +1149,39 @@ private fun SpendingTrendCard(trend: List<MonthlyTrendItem>) {
 @Composable
 private fun BudgetCard(spent: Double, budget: Double) {
     val strings = LocalAppStrings.current
+    if (budget <= 0.0) return
+    val progress = (spent / budget).toFloat().coerceAtLeast(0f)
+    val isOverBudget = progress > 1f
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(AppCardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.listItemPadding)) {
-            Text(
-                text = strings.text("monthly_budget"),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (budget <= 0.0) {
+            // ملخص المبالغ
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = strings.text("no_monthly_budget"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = strings.text("spent_of_budget", strings.money(spent), strings.money(budget)),
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
                 )
-                return@Column
+                Text(
+                    text = if (isOverBudget) strings.text("over_budget")
+                    else strings.text("remaining", strings.money((budget - spent).coerceAtLeast(0.0))),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isOverBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
+                )
             }
-            Text(
-                text = strings.text("spent_of_budget", strings.money(spent), strings.money(budget)),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            val progress = (spent / budget).toFloat().coerceAtLeast(0f)
             AnimatedProgressBar(
                 progress = progress.coerceIn(0f, 1f),
-                color = if (progress > 1f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
-                height = 8.dp
-            )
-            Text(
-                text = if (progress > 1f) strings.text("over_budget")
-                else strings.text("remaining", strings.money((budget - spent).coerceAtLeast(0.0))),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = if (progress > 1f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isOverBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
+                height = 8.dp,
             )
         }
     }
@@ -1184,11 +1196,7 @@ private fun CategoryBudgetsCard(items: List<CategoryBudgetProgress>) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(AppCardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.listItemPadding)) {
-            Text(
-                text = strings.text("category_budgets"),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
+            // العنوان الرئيسي يأتي من AppSectionTitle خارج الكارت
             items.filter { it.budget > 0.0 }.forEach { item ->
                 val ratio = (item.spent / item.budget).toFloat().coerceAtLeast(0f)
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)) {
@@ -1238,19 +1246,20 @@ private fun CategoryBudgetsCard(items: List<CategoryBudgetProgress>) {
 private fun AnimatedProgressBar(
     progress: Float,
     color: Color,
-    height: androidx.compose.ui.unit.Dp = 6.dp
+    height: androidx.compose.ui.unit.Dp = 6.dp,
 ) {
-    var animTriggered by remember { mutableStateOf(false) }
-    LaunchedEffect(progress) { animTriggered = true }
+    // إصلاح: تحريك مباشر بدون flag وسيط
     val animatedProgress by animateFloatAsState(
-        targetValue = if (animTriggered) progress else 0f,
+        targetValue = progress,
         animationSpec = tween(700, easing = FastOutSlowInEasing),
-        label = "progress"
+        label = "progress",
     )
 
     LinearProgressIndicator(
         progress = { animatedProgress },
-        modifier = Modifier.fillMaxWidth().height(height),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height),
         color = color,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
@@ -1260,14 +1269,36 @@ private fun AnimatedProgressBar(
 private fun PersonTotalsCard(persons: List<PersonAmount>, totalMonth: Double) {
     val strings = LocalAppStrings.current
     var showAll by rememberSaveable { mutableStateOf(false) }
+    val totalAmount = persons.sumOf { it.amount }.takeIf { it > 0.0 } ?: totalMonth
+    val displayPersons = if (showAll) persons else persons.take(4)
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(AppCardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.listItemPadding)) {
-            val totalAmount = persons.sumOf { it.amount }.takeIf { it > 0.0 } ?: totalMonth
-            val displayPersons = if (showAll) persons else persons.take(4)
+            // إجمالي الأشخاص كمعلومة مرجعية سريعة
+            if (persons.size > 1) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings.text("kpi_tx_count_unit", persons.sumOf { it.count }),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = strings.money(totalAmount),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            }
 
             displayPersons.forEach { item ->
                 val percentage = if (totalAmount > 0.0) kotlin.math.round((item.amount / totalAmount) * 100).toInt() else 0

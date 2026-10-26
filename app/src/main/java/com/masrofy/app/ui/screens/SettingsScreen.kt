@@ -65,6 +65,7 @@ import com.masrofy.app.ui.layout.ResponsiveLazyColumn
 import com.masrofy.app.ui.state.MasrofyViewModel
 import com.masrofy.app.ui.theme.AppIconSizes
 import com.masrofy.app.ui.theme.AppSpacing
+import com.masrofy.app.ui.theme.SettingsIconTints
 import com.masrofy.app.ui.theme.paletteFor
 import com.masrofy.core.model.MasrofyState
 import com.masrofy.core.model.ThemeKey
@@ -169,7 +170,7 @@ fun SettingsScreen(
                 AppGroupedCard {
                     AppSettingsRow(
                         icon = Icons.Outlined.Language,
-                        iconTint = Color(0xFF0284C7), // Sky Blue
+                        iconTint = SettingsIconTints.skyBlue,
                         title = strings.text("language"),
                         trailingText = languageLabel(language, strings),
                         onClick = { showLanguageDialog = true },
@@ -178,7 +179,7 @@ fun SettingsScreen(
                     AppGroupedInternalDivider()
                     AppSettingsRow(
                         icon = Icons.Outlined.Palette,
-                        iconTint = Color(0xFF8B5CF6), // Violet / Purple
+                        iconTint = SettingsIconTints.violet,
                         title = strings.text("appearance"),
                         trailingText = themeLabel(state.settings.activeTheme, strings),
                         trailingBadge = {
@@ -203,7 +204,7 @@ fun SettingsScreen(
                     val budget = state.settings.monthlyBudget
                     AppSettingsRow(
                         icon = Icons.Outlined.AccountBalanceWallet,
-                        iconTint = Color(0xFF10B981), // Emerald Green
+                        iconTint = SettingsIconTints.emerald,
                         title = strings.text("monthly_budget"),
                         subtitle = strings.text("money_budget_subtitle"),
                         trailingText = if (budget > 0.0) strings.money(budget) else null,
@@ -224,7 +225,7 @@ fun SettingsScreen(
                 AppGroupedCard {
                     AppSettingsRow(
                         icon = Icons.Outlined.Category,
-                        iconTint = Color(0xFFF59E0B), // Warm Amber
+                        iconTint = SettingsIconTints.amber,
                         title = strings.text("categories"),
                         trailingText = countLabel(
                             count = state.categories.size,
@@ -239,7 +240,7 @@ fun SettingsScreen(
                     AppGroupedInternalDivider()
                     AppSettingsRow(
                         icon = Icons.Outlined.Tag,
-                        iconTint = Color(0xFFEC4899), // Rose / Pink
+                        iconTint = SettingsIconTints.rose,
                         title = strings.text("person_tags"),
                         trailingText = countLabel(
                             count = state.personTags.size,
@@ -266,7 +267,7 @@ fun SettingsScreen(
                 AppGroupedCard {
                     AppSettingsRow(
                         icon = Icons.Outlined.Backup,
-                        iconTint = Color(0xFF6366F1), // Indigo
+                        iconTint = SettingsIconTints.indigo,
                         title = strings.text("data_backup"),
                         subtitle = strings.text("backup_card_create_desc"),
                         onClick = { onNavigate("settings/backup") },
@@ -371,7 +372,7 @@ private fun ProfileHeroCard(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.listItemPadding),
         ) {
             Surface(
-                modifier = Modifier.size(52.dp),
+                modifier = Modifier.size(AppIconSizes.avatarCompact),
                 shape = CircleShape,
                 color = avatarBg,
                 border = BorderStroke(
@@ -391,7 +392,7 @@ private fun ProfileHeroCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Text(
                     text = profileName,
@@ -402,12 +403,12 @@ private fun ProfileHeroCard(
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.s),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
-                            .background(Color(0xFF10B981), CircleShape),
+                            .size(AppIconSizes.activeIndicator)
+                            .background(SettingsIconTints.activeIndicator, CircleShape),
                     )
                     Text(
                         text = activeLabel,
@@ -424,7 +425,7 @@ private fun ProfileHeroCard(
                 Row(
                     modifier = Modifier.padding(horizontal = AppSpacing.s, vertical = AppSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.micro),
                 ) {
                     Text(
                         text = switchLabel,

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -70,6 +71,9 @@ object AppSpacing {
     val minTouchTarget: Dp = RawSpacing.dp48
     val controlHeight: Dp = 52.dp
     val barHeight: Dp = 56.dp
+
+    /** ارتفاع مؤشر التقدم الأفقي */
+    val progressBarHeight: Dp = RawSpacing.dp8
 }
 
 
@@ -110,8 +114,14 @@ object AppIconSizes {
     /** حجم حاوية الأيقونة الكاملة (CollapsibleSettingsCard leading) */
     val iconContainerMedium: Dp = 42.dp
 
+    /** حجم الصورة الرمزية في الكروت المضغوطة (Profile hero avatar) */
+    val avatarCompact: Dp = 52.dp
+
     /** حجم الصورة الرمزية المتوسطة (Profile avatar) */
     val avatarMedium: Dp = 64.dp
+
+    /** نقطة الحالة النشطة (Active indicator dot) */
+    val activeIndicator: Dp = 8.dp
 
     /** حجم Chip/Picker الصغير لاختيار الأيقونات */
     val pickerItem: Dp = 44.dp
@@ -138,10 +148,29 @@ object AppMotion {
     /** Major layout transitions & bottom sheets ~400-500ms */
     const val DurationLong: Int = 450
 
+    /** مدة حركة تقدم الميزانية البصرية */
+    const val ProgressAnimationDuration: Int = 600
+
+    /** مهلة الإخفاء التلقائي لرسائل التأكيد (Peak-End / Doherty feedback) */
+    const val FeedbackAutoDismissMs: Long = 1500L
+
     /** Standard expressive easing curves */
     val StandardEasing: Easing = FastOutSlowInEasing
     val EmphasizedEasing: Easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
     val DecelerateEasing: Easing = LinearOutSlowInEasing
+}
+
+/**
+ * Settings Screen Categorical Icon Tints (ألوان أيقونات شاشة الإعدادات الممركزة)
+ */
+object SettingsIconTints {
+    val skyBlue: Color = Color(0xFF0284C7)
+    val violet: Color = Color(0xFF8B5CF6)
+    val emerald: Color = Color(0xFF10B981)
+    val amber: Color = Color(0xFFF59E0B)
+    val rose: Color = Color(0xFFEC4899)
+    val indigo: Color = Color(0xFF6366F1)
+    val activeIndicator: Color = Color(0xFF10B981)
 }
 
 /**
