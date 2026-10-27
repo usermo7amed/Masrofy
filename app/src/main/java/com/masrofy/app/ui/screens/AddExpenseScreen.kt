@@ -55,8 +55,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -244,16 +242,8 @@ fun AddExpenseScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (editingExpense == null) strings.text("record_expense") else strings.text("edit_expense"),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+            MasrofyTopBar(
+                title = if (editingExpense == null) strings.text("record_expense") else strings.text("edit_expense"),
                 navigationIcon = {
                     if (showBackButton) {
                         IconButton(onClick = {
@@ -267,10 +257,6 @@ fun AddExpenseScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
             )
         },
         bottomBar = {
@@ -420,6 +406,8 @@ fun AddExpenseScreen(
                                             modifier = Modifier.size(AppIconSizes.extraSmall),
                                         )
                                     },
+                                    colors = appStandardFilterChipColors(),
+                                    border = appStandardFilterChipBorder(isSelected),
                                 )
                             }
                             if (!showAllCategories && sortedCategories.size > 5) {
@@ -435,6 +423,8 @@ fun AddExpenseScreen(
                                                 modifier = Modifier.size(AppIconSizes.extraSmall),
                                             )
                                         },
+                                        colors = appStandardFilterChipColors(),
+                                        border = appStandardFilterChipBorder(false),
                                     )
                                 }
                             }
@@ -463,51 +453,64 @@ fun AddExpenseScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val effectiveDate = if (expenseDate.isBlank()) LocalDate.now(zone).toString() else expenseDate
+                val todayStr = LocalDate.now(zone).toString()
+                val yesterdayStr = LocalDate.now(zone).minusDays(1).toString()
+                val beforeYesterdayStr = LocalDate.now(zone).minusDays(2).toString()
                 
                 item {
+                    val isToday = effectiveDate == todayStr
                     FilterChip(
-                        selected = effectiveDate == LocalDate.now(zone).toString(),
+                        selected = isToday,
                         onClick = {
-                            expenseDate = LocalDate.now(zone).toString()
+                            expenseDate = todayStr
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         },
                         label = { Text(strings.text("date_today")) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(isToday),
                     )
                 }
                 item {
+                    val isYesterday = effectiveDate == yesterdayStr
                     FilterChip(
-                        selected = effectiveDate == LocalDate.now(zone).minusDays(1).toString(),
+                        selected = isYesterday,
                         onClick = {
-                            expenseDate = LocalDate.now(zone).minusDays(1).toString()
+                            expenseDate = yesterdayStr
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         },
                         label = { Text(strings.text("date_yesterday")) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(isYesterday),
                     )
                 }
                 item {
+                    val isBeforeYesterday = effectiveDate == beforeYesterdayStr
                     FilterChip(
-                        selected = effectiveDate != LocalDate.now(zone).toString() && effectiveDate != LocalDate.now(zone).minusDays(1).toString(),
+                        selected = isBeforeYesterday,
+                        onClick = {
+                            expenseDate = beforeYesterdayStr
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        },
+                        label = { Text(strings.text("date_before_yesterday")) },
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(isBeforeYesterday),
+                    )
+                }
+                item {
+                    val isCustom = effectiveDate != todayStr && effectiveDate != yesterdayStr && effectiveDate != beforeYesterdayStr
+                    FilterChip(
+                        selected = isCustom,
                         onClick = {
                             showDatePickerDialog = true
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         },
                         leadingIcon = { Icon(Icons.Filled.CalendarToday, contentDescription = null, modifier = Modifier.size(AppIconSizes.extraSmall)) },
                         label = { 
-                            val customText = if (effectiveDate != LocalDate.now(zone).toString() && effectiveDate != LocalDate.now(zone).minusDays(1).toString()) effectiveDate else strings.text("choose_date")
+                            val customText = if (isCustom) effectiveDate else strings.text("choose_date")
                             Text(customText) 
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(isCustom),
                     )
                 }
             }
@@ -540,17 +543,16 @@ fun AddExpenseScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 item {
+                                    val isNoPerson = selectedPersonId == null
                                     FilterChip(
-                                        selected = selectedPersonId == null,
+                                        selected = isNoPerson,
                                         onClick = {
                                             selectedPersonId = null
                                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                         },
                                         label = { Text(strings.text("no_person")) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
+                                        colors = appStandardFilterChipColors(),
+                                        border = appStandardFilterChipBorder(isNoPerson),
                                     )
                                 }
                                 items(state.personTags) { tag ->
@@ -565,10 +567,8 @@ fun AddExpenseScreen(
                                             Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(AppIconSizes.extraSmall))
                                         },
                                         label = { Text("#${tag.name}", fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
+                                        colors = appStandardFilterChipColors(),
+                                        border = appStandardFilterChipBorder(isSelected),
                                     )
                                 }
                                 

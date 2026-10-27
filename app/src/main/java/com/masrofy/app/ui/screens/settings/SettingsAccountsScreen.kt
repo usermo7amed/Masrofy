@@ -13,11 +13,17 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,18 +34,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -47,12 +59,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,18 +73,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masrofy.app.MasrofyApplication
 import com.masrofy.app.export.FileTransferCoordinator
 import com.masrofy.app.export.ImportResult
 import com.masrofy.app.ui.i18n.LocalAppStrings
+import com.masrofy.app.ui.layout.ResponsiveLazyColumn
 import com.masrofy.app.ui.profile.ProfileVisuals
 import com.masrofy.app.ui.screens.AppDestructiveConfirmDialog
+import com.masrofy.app.ui.screens.AppGroupedCard
+import com.masrofy.app.ui.screens.AppGroupedInternalDivider
+import com.masrofy.app.ui.screens.AppScreenHorizontalPadding
+import com.masrofy.app.ui.screens.AppScreenVerticalPadding
+import com.masrofy.app.ui.screens.AppSettingsRow
+import com.masrofy.app.ui.screens.MasrofyCollapsingTopBar
 import com.masrofy.app.ui.screens.MasrofyProgressDialog
 import com.masrofy.app.ui.state.MasrofyViewModel
 import com.masrofy.app.ui.theme.AppIconSizes
@@ -100,6 +121,7 @@ fun SettingsAccountsScreen(
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val layoutDirection = LocalLayoutDirection.current
 
     val fileTransfer = remember(context) {
         val app = context.applicationContext as? MasrofyApplication
@@ -158,240 +180,225 @@ fun SettingsAccountsScreen(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = WindowInsets.navigationBars,
         topBar = {
-            TopAppBar(
-                title = { Text(strings.text("tab_profiles")) },
+            MasrofyCollapsingTopBar(
+                title = strings.text("tab_profiles"),
+                scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.text("back"))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.text("back"),
+                        )
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = { openBackup.launch(arrayOf("application/json", "text/plain")) },
-                    ) {
-                        Icon(
-                            Icons.Outlined.FileDownload,
-                            contentDescription = strings.text("import_profile"),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
                     FilledTonalButton(
                         onClick = { profileDialog = true },
                         shape = MaterialTheme.shapes.large,
                         modifier = Modifier.padding(end = AppSpacing.s),
                     ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(AppIconSizes.small))
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(AppIconSizes.small),
+                        )
                         Spacer(Modifier.width(AppSpacing.xs))
                         Text(strings.text("add_profile"), fontWeight = FontWeight.SemiBold)
                     }
                 },
-                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.s),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.s),
+    ) { innerPadding ->
+        val smartBottomInset = maxOf(
+            innerPadding.calculateBottomPadding(),
+            navBarsBottom,
+        )
+
+        val effectivePadding = PaddingValues(
+            start = innerPadding.calculateStartPadding(layoutDirection),
+            top = innerPadding.calculateTopPadding(),
+            end = innerPadding.calculateEndPadding(layoutDirection),
+            bottom = smartBottomInset,
+        )
+
+        ResponsiveLazyColumn(
+            paddingValues = effectivePadding,
+            maxContentWidth = 900.dp,
+            horizontalPadding = AppScreenHorizontalPadding,
+            verticalPadding = AppScreenVerticalPadding,
         ) {
-            if (profiles.isNotEmpty()) {
-                Text(
-                    text = strings.text("switch_profile"),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.s),
-                ) {
-                    profiles.forEach { profile ->
-                        val isCurrent = profile.id == activeProfile?.id
-                        val itemColor = ProfileVisuals.parseColor(profile.colorHex)
-                        val itemIcon = ProfileVisuals.parseIcon(profile.colorHex)
+            // ────────────────────────────────────────────────────────────────
+            // Hero Card: الحساب النشط حالياً
+            // ────────────────────────────────────────────────────────────────
+            activeProfile?.let { current ->
+                item {
+                    Text(
+                        text = strings.text("active_profile"),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = AppSpacing.xs, bottom = AppSpacing.xs),
+                    )
+                }
+                item {
+                    val profileColor = ProfileVisuals.parseColor(current.colorHex)
+                    val profileIcon = ProfileVisuals.parseIcon(current.colorHex)
 
-                        val animatedAlpha by animateFloatAsState(
-                            targetValue = if (isCurrent) 1f else 0f,
-                            animationSpec = tween(durationMillis = AppMotion.DurationMedium),
-                            label = "profile_selection_alpha",
+                    ActiveProfileHeroCard(
+                        profile = current,
+                        profileColor = profileColor,
+                        profileIcon = profileIcon,
+                        onEdit = { profileToEdit = current },
+                        onExport = {
+                            profileToExport = current
+                            val profilePrefix = current.name.trim().replace("\\s+".toRegex(), "_").ifBlank { "Profile" }
+                            createProfileBackup.launch("masrofy-backup-${profilePrefix}-${dateSuffix}.json")
+                        },
+                    )
+                }
+            }
+
+            // ────────────────────────────────────────────────────────────────
+            // Section: الحسابات الأخرى (إن وُجدت)
+            // ────────────────────────────────────────────────────────────────
+            val otherProfiles = profiles.filter { it.id != activeProfile?.id }
+            if (otherProfiles.isNotEmpty()) {
+                item { Spacer(Modifier.height(AppSpacing.m)) }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xs),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = strings.text("switch_profile"),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
                         )
+                        Text(
+                            text = "${otherProfiles.size}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
 
+                items(
+                    count = otherProfiles.size,
+                    key = { otherProfiles[it].id },
+                ) { index ->
+                    val profile = otherProfiles[index]
+                    val itemColor = ProfileVisuals.parseColor(profile.colorHex)
+                    val itemIcon = ProfileVisuals.parseIcon(profile.colorHex)
+
+                    OtherProfileCardItem(
+                        profile = profile,
+                        itemColor = itemColor,
+                        itemIcon = itemIcon,
+                        onSwitch = {
+                            scope.launch { viewModel.switchProfile(profile.id) }
+                        },
+                        onEdit = { profileToEdit = profile },
+                        onExport = {
+                            profileToExport = profile
+                            val profilePrefix = profile.name.trim().replace("\\s+".toRegex(), "_").ifBlank { "Profile" }
+                            createProfileBackup.launch("masrofy-backup-${profilePrefix}-${dateSuffix}.json")
+                        },
+                        onDelete = { profileToDelete = profile },
+                    )
+                    Spacer(Modifier.height(AppSpacing.s))
+                }
+            }
+
+            item { Spacer(Modifier.height(AppSpacing.m)) }
+
+            // ────────────────────────────────────────────────────────────────
+            // Quick Actions: إنشاء حساب واستيراد
+            // ────────────────────────────────────────────────────────────────
+            item {
+                Text(
+                    text = strings.text("settings"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = AppSpacing.xs, bottom = AppSpacing.xs),
+                )
+            }
+            item {
+                AppGroupedCard {
+                    AppSettingsRow(
+                        icon = Icons.Outlined.Add,
+                        iconTint = Color(0xFF8B5CF6), // Violet
+                        title = strings.text("add_profile"),
+                        subtitle = strings.text("onboarding_1_title"),
+                        onClick = { profileDialog = true },
+                    )
+                    AppGroupedInternalDivider()
+                    AppSettingsRow(
+                        icon = Icons.Outlined.FileDownload,
+                        iconTint = Color(0xFF0284C7), // Sky Blue
+                        title = strings.text("import_backup"),
+                        subtitle = strings.text("backup_card_restore_desc"),
+                        onClick = { openBackup.launch(arrayOf("application/json", "text/plain")) },
+                    )
+                }
+            }
+
+            item { Spacer(Modifier.height(AppSpacing.m)) }
+
+            // ────────────────────────────────────────────────────────────────
+            // Information Card
+            // ────────────────────────────────────────────────────────────────
+            item {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(AppSpacing.cardPadding),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.m),
+                    ) {
                         Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.medium)
-                                .clickable(enabled = !isCurrent) {
-                                    scope.launch { viewModel.switchProfile(profile.id) }
-                                },
-                            shape = MaterialTheme.shapes.medium,
-                            color = lerp(
-                                MaterialTheme.colorScheme.surfaceContainerLow,
-                                itemColor.copy(alpha = 0.12f),
-                                animatedAlpha,
-                            ),
-                            border = if (isCurrent)
-                                BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                            else
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
-                            tonalElevation = if (isCurrent) AppSpacing.xs else 0.dp,
+                            modifier = Modifier.size(36.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        start = if (isCurrent) 0.dp else AppSpacing.m,
-                                        end = AppSpacing.s,
-                                        top = if (isCurrent) AppSpacing.m else AppSpacing.s,
-                                        bottom = if (isCurrent) AppSpacing.m else AppSpacing.s,
-                                    ),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                if (isCurrent) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(AppSpacing.xs)
-                                            .height(AppSpacing.controlHeight)
-                                            .clip(MaterialTheme.shapes.small)
-                                            .background(itemColor),
-                                    )
-                                    Spacer(Modifier.width(AppSpacing.m))
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.m),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    val avatarSize = if (isCurrent) AppIconSizes.iconContainerMedium else AppSpacing.minTouchTarget - AppSpacing.base
-                                    val avatarBg = if (isCurrent) itemColor.copy(alpha = 0.2f) else itemColor.copy(alpha = 0.10f)
-                                    val iconSize = if (isCurrent) AppIconSizes.medium else AppIconSizes.extraSmall
-
-                                    Surface(
-                                        modifier = Modifier.size(avatarSize),
-                                        shape = CircleShape,
-                                        color = avatarBg,
-                                        border = if (isCurrent) BorderStroke(1.5.dp, itemColor.copy(alpha = 0.5f)) else null,
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = itemIcon,
-                                                contentDescription = null,
-                                                tint = itemColor,
-                                                modifier = Modifier.size(iconSize),
-                                            )
-                                        }
-                                    }
-                                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.micro)) {
-                                        Text(
-                                            text = profile.name,
-                                            style = if (isCurrent) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-                                            fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.Normal,
-                                            color = if (isCurrent) MaterialTheme.colorScheme.onSurface
-                                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                                        )
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                        ) {
-                                            if (profile.isImported) {
-                                                Surface(
-                                                    shape = MaterialTheme.shapes.extraSmall,
-                                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                                ) {
-                                                    Text(
-                                                        text = strings.text("imported_badge"),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.micro),
-                                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    )
-                                                }
-                                            }
-                                            if (isCurrent) {
-                                                Surface(
-                                                    shape = MaterialTheme.shapes.extraSmall,
-                                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                                ) {
-                                                    Text(
-                                                        text = strings.text("active_profile"),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.micro),
-                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                        fontWeight = FontWeight.Bold,
-                                                    )
-                                                }
-                                            } else {
-                                                Text(
-                                                    text = strings.text("switch_profile_tap"),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                                ) {
-                                    IconButton(
-                                        onClick = {
-                                            profileToExport = profile
-                                            val profilePrefix = profile.name.trim().replace("\\s+".toRegex(), "_").ifBlank { "Profile" }
-                                            createProfileBackup.launch("masrofy-backup-${profilePrefix}-${dateSuffix}.json")
-                                        },
-                                        modifier = Modifier.size(AppSpacing.minTouchTarget),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.FileUpload,
-                                            contentDescription = strings.text("export_profile"),
-                                            tint = if (isCurrent) itemColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                            modifier = Modifier.size(AppIconSizes.extraSmall),
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = { profileToEdit = profile },
-                                        modifier = Modifier.size(AppSpacing.minTouchTarget),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Edit,
-                                            contentDescription = strings.text("edit_profile"),
-                                            tint = if (isCurrent) itemColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                            modifier = Modifier.size(AppIconSizes.extraSmall),
-                                        )
-                                    }
-                                    if (profiles.size > 1) {
-                                        IconButton(
-                                            onClick = { profileToDelete = profile },
-                                            modifier = Modifier.size(AppSpacing.minTouchTarget),
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.DeleteOutline,
-                                                contentDescription = strings.text("delete"),
-                                                tint = MaterialTheme.colorScheme.error.copy(
-                                                    alpha = if (isCurrent) 1f else 0.45f,
-                                                ),
-                                                modifier = Modifier.size(AppIconSizes.extraSmall),
-                                            )
-                                        }
-                                    }
-                                }
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(AppIconSizes.extraSmall),
+                                )
                             }
                         }
+                        Text(
+                            text = strings.text("app_local_private"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
+
+            item { Spacer(Modifier.height(AppSpacing.base)) }
         }
     }
 
-    // Dialogs
+    // Dialog: Add Profile
     if (profileDialog) {
         ProfileFormDialog(
             title = strings.text("add_profile"),
@@ -407,6 +414,7 @@ fun SettingsAccountsScreen(
         )
     }
 
+    // Dialog: Edit Profile
     profileToEdit?.let { profile ->
         ProfileFormDialog(
             title = strings.text("edit_profile"),
@@ -422,6 +430,7 @@ fun SettingsAccountsScreen(
         )
     }
 
+    // Dialog: Delete Profile
     profileToDelete?.let { profile ->
         val isDeletingActive = profile.id == activeProfile?.id
         AppDestructiveConfirmDialog(
@@ -483,7 +492,262 @@ fun SettingsAccountsScreen(
     )
 }
 
-// ── ProfileFormDialog (shared within settings package) ───────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// Components
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun ActiveProfileHeroCard(
+    profile: Profile,
+    profileColor: Color,
+    profileIcon: ImageVector,
+    onEdit: () -> Unit,
+    onExport: () -> Unit,
+) {
+    val strings = LocalAppStrings.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        border = BorderStroke(1.5.dp, profileColor.copy(alpha = 0.4f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.base),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.listItemPadding),
+            ) {
+                Surface(
+                    modifier = Modifier.size(56.dp),
+                    shape = CircleShape,
+                    color = profileColor.copy(alpha = 0.2f),
+                    border = BorderStroke(2.dp, profileColor.copy(alpha = 0.6f)),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = profileIcon,
+                            contentDescription = null,
+                            tint = profileColor,
+                            modifier = Modifier.size(AppIconSizes.medium),
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = profile.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (profile.isImported) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                            ) {
+                                Text(
+                                    text = strings.text("imported_badge"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(Color(0xFF10B981), CircleShape),
+                        )
+                        Text(
+                            text = strings.text("active_profile"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF10B981),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+
+            // Quick actions on the active profile
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.s),
+            ) {
+                FilledTonalButton(
+                    onClick = onEdit,
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(AppIconSizes.small),
+                    )
+                    Spacer(Modifier.width(AppSpacing.xs))
+                    Text(strings.text("edit_profile"), fontWeight = FontWeight.SemiBold)
+                }
+
+                OutlinedButton(
+                    onClick = onExport,
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.FileUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(AppIconSizes.small),
+                    )
+                    Spacer(Modifier.width(AppSpacing.xs))
+                    Text(strings.text("export_profile"), fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtherProfileCardItem(
+    profile: Profile,
+    itemColor: Color,
+    itemIcon: ImageVector,
+    onSwitch: () -> Unit,
+    onEdit: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val strings = LocalAppStrings.current
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable { onSwitch() },
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.cardPadding, vertical = AppSpacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.listItemPadding),
+        ) {
+            Surface(
+                modifier = Modifier.size(46.dp),
+                shape = CircleShape,
+                color = itemColor.copy(alpha = 0.15f),
+                border = BorderStroke(1.dp, itemColor.copy(alpha = 0.35f)),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = itemIcon,
+                        contentDescription = null,
+                        tint = itemColor,
+                        modifier = Modifier.size(AppIconSizes.small),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    Text(
+                        text = profile.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (profile.isImported) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                        ) {
+                            Text(
+                                text = strings.text("imported_badge"),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = strings.text("switch_profile_tap"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            // Trailing actions
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                IconButton(
+                    onClick = onExport,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.FileUpload,
+                        contentDescription = strings.text("export_profile"),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(AppIconSizes.small),
+                    )
+                }
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = strings.text("edit_profile"),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(AppIconSizes.small),
+                    )
+                }
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = strings.text("delete"),
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(AppIconSizes.small),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ── ProfileFormDialog ────────────────────────────────────────────────────────
 
 @Composable
 internal fun ProfileFormDialog(

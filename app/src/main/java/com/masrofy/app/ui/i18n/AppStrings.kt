@@ -103,6 +103,7 @@ class AppStrings(private val language: AppLanguage) {
         "save_expense" to "حفظ المصروف",
         "update_expense" to "حفظ التعديل",
         "clear_fields" to "مسح الحقول",
+        "clear_all" to "مسح الكل",
         "history_title" to "سجل المصروفات",
         "history_total_label" to "الإجمالي",
 
@@ -473,6 +474,7 @@ class AppStrings(private val language: AppLanguage) {
         "save_expense" to "Save expense",
         "update_expense" to "Save changes",
         "clear_fields" to "Clear fields",
+        "clear_all" to "Clear all",
         "history_title" to "Expense history",
         "history_total_label" to "Total",
 

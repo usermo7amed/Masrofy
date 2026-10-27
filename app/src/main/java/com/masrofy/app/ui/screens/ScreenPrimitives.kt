@@ -1411,7 +1411,7 @@ internal fun MasrofyCollapsingTopBar(
 @Composable
 internal fun MasrofyTopBar(
     title: String,
-    scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior,
+    scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
@@ -1419,6 +1419,8 @@ internal fun MasrofyTopBar(
         title = {
             androidx.compose.material3.Text(
                 text = title,
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )

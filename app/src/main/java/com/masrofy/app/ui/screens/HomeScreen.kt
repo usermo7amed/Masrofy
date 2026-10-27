@@ -100,6 +100,7 @@ import androidx.compose.ui.unit.dp
 import com.masrofy.app.ui.i18n.LocalAppStrings
 import com.masrofy.app.ui.layout.ResponsiveLazyColumn
 import com.masrofy.app.ui.theme.AppIconSizes
+import com.masrofy.app.ui.theme.AppMotion
 import com.masrofy.app.ui.theme.AppSpacing
 import com.masrofy.core.domain.ExpenseAnalytics
 import com.masrofy.app.ui.components.AppDatePickerDialog
@@ -159,7 +160,10 @@ fun HomeScreen(
     val budgetRatio = if (monthlyBudget > 0.0) (monthTotal / monthlyBudget).toFloat() else 0f
     val animatedProgress by animateFloatAsState(
         targetValue = budgetRatio.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+        animationSpec = tween(
+            durationMillis = AppMotion.ProgressAnimationDuration,
+            easing = AppMotion.StandardEasing,
+        ),
         label = "budgetProgress",
     )
 
@@ -287,7 +291,7 @@ fun HomeScreen(
                                     progress = { animatedProgress },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(8.dp)
+                                        .height(AppSpacing.progressBarHeight)
                                         .clip(CircleShape),
                                     color = progressColor,
                                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
@@ -529,7 +533,7 @@ fun QuickAddExpenseCard(
                 showAllCategories = false
                 feedbackMessage = strings.text("quick_add_success")
                 isErrorFeedback = false
-                delay(1500)
+                delay(AppMotion.FeedbackAutoDismissMs)
                 if (feedbackMessage == strings.text("quick_add_success")) {
                     feedbackMessage = null
                 }
@@ -651,10 +655,8 @@ fun QuickAddExpenseCard(
                                     modifier = Modifier.size(AppIconSizes.extraSmall),
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
+                            colors = appStandardFilterChipColors(),
+                            border = appStandardFilterChipBorder(isSelected),
                         )
                     }
                     if (!showAllCategories && sortedCategories.size > 5) {
@@ -670,6 +672,8 @@ fun QuickAddExpenseCard(
                                         modifier = Modifier.size(AppIconSizes.extraSmall),
                                     )
                                 },
+                                colors = appStandardFilterChipColors(),
+                                border = appStandardFilterChipBorder(false),
                             )
                         }
                     }
@@ -684,36 +688,48 @@ fun QuickAddExpenseCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 item {
+                    val isSelected = selectedDateOption == "today"
                     FilterChip(
-                        selected = selectedDateOption == "today",
+                        selected = isSelected,
                         onClick = {
                             selectedDateOption = "today"
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         },
                         label = { Text(strings.text("date_today")) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(isSelected),
                     )
                 }
                 item {
+                    val isSelected = selectedDateOption == "yesterday"
                     FilterChip(
-                        selected = selectedDateOption == "yesterday",
+                        selected = isSelected,
                         onClick = {
                             selectedDateOption = "yesterday"
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         },
                         label = { Text(strings.text("date_yesterday")) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(isSelected),
                     )
                 }
                 item {
+                    val isSelected = selectedDateOption == "before_yesterday"
                     FilterChip(
-                        selected = selectedDateOption == "custom",
+                        selected = isSelected,
+                        onClick = {
+                            selectedDateOption = "before_yesterday"
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        },
+                        label = { Text(strings.text("date_before_yesterday")) },
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(isSelected),
+                    )
+                }
+                item {
+                    val isSelected = selectedDateOption == "custom"
+                    FilterChip(
+                        selected = isSelected,
                         onClick = {
                             showDatePickerDialog = true
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -727,10 +743,8 @@ fun QuickAddExpenseCard(
                                 maxLines = 1,
                             )
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        colors = appStandardFilterChipColors(),
+                        border = appStandardFilterChipBorder(isSelected),
                     )
                 }
             }
@@ -762,17 +776,16 @@ fun QuickAddExpenseCard(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 item {
+                                    val isSelected = selectedPersonId == null
                                     FilterChip(
-                                        selected = selectedPersonId == null,
+                                        selected = isSelected,
                                         onClick = {
                                             selectedPersonId = null
                                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                         },
                                         label = { Text(strings.text("no_person")) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
+                                        colors = appStandardFilterChipColors(),
+                                        border = appStandardFilterChipBorder(isSelected),
                                     )
                                 }
                                 items(state.personTags) { tag ->
@@ -796,10 +809,8 @@ fun QuickAddExpenseCard(
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                             )
                                         },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
+                                        colors = appStandardFilterChipColors(),
+                                        border = appStandardFilterChipBorder(isSelected),
                                     )
                                 }
                             }
